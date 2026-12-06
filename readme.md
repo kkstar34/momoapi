@@ -55,13 +55,8 @@ pour un projet avec un framework require 'vendor/autoload' n'est pas à faire
 
 ## Utilisation
 ### Créer une instance de produit
-Si vous travaillez avec **LARAVEL** allez y avant toute chose dans []'vendor/kouyatekarim/momoapi/src/products/product.php' 
-changer à la ligne 17 realpath en base_path ainsi que dans []'vendor/kouyatekarim/momoapi/src/traits/SandboxUserProvisioning.php'.
+Le package fonctionne tel quel en PHP natif, avec Laravel ou tout autre framework : il n'y a plus de fichier à modifier dans `vendor/`.
 
-Si vous travaillez avec du php natif vous pouvez laisser comme c'est.
-
-si vous travaillez un autre framework php, si vous avez une erreur de path verifiez ces deux fichiers []'vendor/kouyatekarim/momoapi/src/traits/SandboxUserProvisioning.php',
-[]'vendor/kouyatekarim/momoapi/src/products/product.php'.
 ```php
 <?php
 use Kouyatekarim\Momoapi\Products\Collection;
@@ -72,6 +67,7 @@ $options = [
     // 'callbackUrl' => '', //(optionel)  http://localhost:8000/callback est par defaut
     // 'environment' => '', //(optionel) sandbox est par defaut
     // 'accountHolderIdType' => '', //(optionel)  msisdn est par defaut
+    // 'countryCode' => '', //(optionel) indicatif ajouté au numéro, 225 par defaut (ex. 233 pour le Ghana)
     'subscriptionKey' => '', //la clée produit de souscription
     'xReferenceId' => '', //Api user  (en  format UUID )
     'apiKey' => '', // Api key (obtenu après l'avoir généré à 'Créer une clé API')
@@ -96,9 +92,9 @@ use Kouyatekarim\Momoapi\Products\Collection;
 // avec collection
 $product = Collection::create($options);
 
-$response = $product->createApiUser(); //{"statusCode": 201}
+$status = $product->createApiUser(); // 201
 
-echo $response
+echo $status
 
 ```
 
@@ -168,8 +164,43 @@ use Kouyatekarim\Momoapi\Products\Collection;
 // Avec collection
 $product = Collection::create($options);
 
-$product->requestToPay($externalId, $partyId, $amount, $currency, $payerMessage = '', $payeeNote = ''); // *
+$result = $product->requestToPay($externalId, $partyId, $amount, $currency, $payerMessage = '', $payeeNote = '');
+// ['referenceId' => '…', 'statusCode' => 202] : gardez referenceId pour suivre le paiement
+```
 
+#### Suivre un paiement
+```php
+<?php
+$status = $product->getRequestToPayStatus($result['referenceId']);
+echo $status->getStatus(); // PENDING, SUCCESSFUL ou FAILED
+```
+
+#### Solde du compte
+```php
+<?php
+$balance = $product->getAccountBalance();
+echo $balance->getAvailableBalance() . ' ' . $balance->getCurrency();
+```
+
+#### Vérifier qu'un numéro a un compte Mobile Money actif
+```php
+<?php
+$product->isAccountHolderActive('0700000000'); // true ou false
+```
+
+### Gestion des erreurs
+Toute erreur de l'API (clé invalide, numéro inconnu, etc.) ou du réseau lève une `MomoException` :
+
+```php
+<?php
+use Kouyatekarim\Momoapi\Exceptions\MomoException;
+
+try {
+    $product->requestToPay('12345', '0700000000', 100, 'XOF');
+} catch (MomoException $e) {
+    echo $e->getCode();          // code HTTP renvoyé par MTN
+    echo $e->getResponseBody();  // détail de l'erreur
+}
 ```
 ### Exemple complet
 #### Exemple complet de test(sandbox)
@@ -326,6 +357,13 @@ $currency = "XOF";
 $product->requestToPay($externalId, $partyId, $amount, $currency, $payerMessage = '', $payeeNote = ''); 
 
 
+```
+
+### Tests
+
+```TERMINAL
+composer install
+composer test
 ```
 
 ### Bugs

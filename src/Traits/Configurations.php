@@ -26,10 +26,9 @@ trait Configurations
      * @param $options
      */
     protected function setOptions($options) {
-        foreach ($options as $option => $value) {
-            try{
+        foreach ((array) $options as $option => $value) {
+            if (property_exists($this, $option))
                 $this->{$option} = $value;
-            }catch (\Exception $exception) {}
         }
     }
 }

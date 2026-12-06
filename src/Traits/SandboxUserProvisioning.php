@@ -1,18 +1,16 @@
 <?php
 /**
-* User: Kouyate Karim
+ * User: Kouyate Karim
  * Date: 15/12/2020
- * Time: 09:04
  */
 
 namespace Kouyatekarim\Momoapi\Traits;
+
 use Kouyatekarim\Momoapi\Responses\ApiKey;
 use Kouyatekarim\Momoapi\Responses\ApiUser;
-require_once $path = base_path('vendor/pear/http_request2/HTTP/Request2.php');
-
 
 /**
- * Trait SandboxUserProvisioning
+ * Création de l'utilisateur API et de sa clé (sandbox uniquement)
  * @package Kouyatekarim\Momoapi\Traits
  */
 trait SandboxUserProvisioning
@@ -20,131 +18,53 @@ trait SandboxUserProvisioning
     /**
      * Create an api user
      *
-     * @return string
-     * @throws \Exception
+     * @return int code HTTP (201 si créé)
+     * @throws \Kouyatekarim\Momoapi\Exceptions\MomoException
      */
-    public function createApiUser() {
-        $request = new \Http_Request2(self::$baseUrl . self::API_USER_URI);
-        $url = $request->getUrl();
-        
-        $headers = array(
-            // Request headers
+    public function createApiUser()
+    {
+        $response = $this->send(\HTTP_Request2::METHOD_POST, $this->getBaseUrl() . self::API_USER_URI, [
             'X-Reference-Id' => $this->xReferenceId,
             'Content-Type' => 'application/json',
             'Ocp-Apim-Subscription-Key' => $this->subscriptionKey,
-        );
-        
-        $request->setHeader($headers);
-        
-        $parameters = array(
-            // Request parameters
-        );
-        
-        $url->setQueryVariables($parameters);
-        
-        $request->setMethod(\HTTP_Request2::METHOD_POST);
-        
-        // Request body
-        
-        $body = array(
+        ], [
             'providerCallbackHost' => $this->callbackHost,
-            );
+        ]);
 
-            $body = json_encode($body);
-            $request->setBody($body);
-        
-        try
-        {
-            $response = $request->send();
-     
-         
-            echo $response->getBody();
-        }
-        catch (HttpException $ex)
-        {
-            echo $ex;
-        }
+        return $response->getStatus();
     }
 
     /**
-     * Validate api user
+     * Get api user details
      *
      * @return ApiUser
-     * @throws \Exception
+     * @throws \Kouyatekarim\Momoapi\Exceptions\MomoException
      */
-    public function getApiUser() {
+    public function getApiUser()
+    {
+        $response = $this->send(
+            \HTTP_Request2::METHOD_GET,
+            $this->getBaseUrl() . self::API_USER_URI . "/" . $this->xReferenceId,
+            ['Ocp-Apim-Subscription-Key' => $this->subscriptionKey]
+        );
 
-            $request = new \Http_Request2(self::$baseUrl . self::API_USER_URI . "/" . $this->xReferenceId);
-            $url = $request->getUrl();
-
-            $headers = array(
-                // Request headers
-                'Ocp-Apim-Subscription-Key' => $this->subscriptionKey,
-            );
-
-            $request->setHeader($headers);
-
-            $parameters = array(
-                // Request parameters
-            );
-
-            $url->setQueryVariables($parameters);
-
-            $request->setMethod(\HTTP_Request2::METHOD_GET);
-
-            // Request body
-           // $request->setBody("{body}");
-
-            try
-            {
-                $response = $request->send();
-                return ApiUser::create(json_decode($response->getBody()));
-            }
-            catch (HttpException $ex)
-            {
-                echo $ex;
-            }
-
+        return ApiUser::create(json_decode($response->getBody(), true));
     }
 
     /**
      * Create api key
      *
      * @return ApiKey
-     * @throws \Exception
+     * @throws \Kouyatekarim\Momoapi\Exceptions\MomoException
      */
-    public function createApiKey() {
-        $request = new \Http_Request2(self::$baseUrl . self::API_USER_URI . "/" . $this->xReferenceId. "/apikey");
-            $url = $request->getUrl();
+    public function createApiKey()
+    {
+        $response = $this->send(
+            \HTTP_Request2::METHOD_POST,
+            $this->getBaseUrl() . self::API_USER_URI . "/" . $this->xReferenceId . "/apikey",
+            ['Ocp-Apim-Subscription-Key' => $this->subscriptionKey]
+        );
 
-            $headers = array(
-                // Request headers
-                'Ocp-Apim-Subscription-Key' => $this->subscriptionKey,
-            );
-
-            $request->setHeader($headers);
-
-            $parameters = array(
-                // Request parameters
-            );
-
-            $url->setQueryVariables($parameters);
-
-            $request->setMethod(\HTTP_Request2::METHOD_POST);
-
-            // Request body
-            //$request->setBody("{body}");
-
-            try
-            {
-                $response = $request->send();
-                
-                return ApiKey::create(json_decode($response->getBody()));
-            }
-            catch (HttpException $ex)
-            {
-                echo $ex;
-            }
-
+        return ApiKey::create(json_decode($response->getBody(), true));
     }
 }

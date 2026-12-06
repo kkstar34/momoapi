@@ -1,6 +1,7 @@
-/ignore
 /vendor
+/ignore
 .ignore
 index.php
-
-
+composer.lock
+.phpunit.result.cache
+.phpunit.cache
